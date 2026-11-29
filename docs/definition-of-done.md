@@ -51,4 +51,11 @@ during Sprint Retrospectives.
 
 ## Decision Status
 
-Proposed – pending team confirmation.
+Accepted – agreed by the project team.
+
+The Definition of Done applies to all User Stories
+across all sprints.
+
+The team may review and improve it during
+Sprint Retrospectives.
+

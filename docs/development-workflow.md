@@ -69,4 +69,7 @@ acceptance must also be satisfied.
 
 ## Decision Status
 
-Proposed - pending team confirmation.
+Accepted – agreed by the project team.
+
+The development workflow applies to all team members
+throughout the project.

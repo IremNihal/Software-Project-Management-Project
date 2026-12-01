@@ -1,0 +1,25 @@
+# Python cache files
+__pycache__/
+*.pyc
+
+# Test tool cache
+.pytest_cache/
+
+# Virtual environments
+.venv/
+venv/
+
+# Node / frontend build output
+node_modules/
+dist/
+
+# Editor settings
+.vscode/
+.idea/
+
+# Output created by demo.py
+itinerary_map.html
+
+# Operating system files
+.DS_Store
+Thumbs.db

@@ -12,28 +12,60 @@ from __future__ import annotations
 
 import importlib
 import pkgutil
+import os
+import secrets
 
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 
+
 from .. import errors
+from ..models import Role
 from ..repository import ItineraryRepository
+from ..user_repository import UserRepository
 from . import routes
 
 DESCRIPTION = """
-Tourist Itinerary Management System - Sprint 1.
+Tourist Itinerary Management System.
 
-**Temporary login (until TECH-03):** put one of these values in the
-`x-user-id` field of an endpoint:
+Authentication is implemented using JWT access tokens.
 
-* `ed-1` - Anna, editor (Editor A in the Sprint 1 test plan)
-* `ed-2` - Marco, editor (Editor B)
-* `tu-1` - Lisa, tourist
+1. Authenticate using POST /auth/login.
+2. Copy the returned access token.
+3. Click Authorize and enter the access token.
+4. Access endpoints according to your assigned role.
 
-Leave it empty to act as a visitor who is not logged in.
-Data is kept in memory: it is lost when the server stops.
+Supported roles:
+- Editor
+- Operator
+- Tourist
+
+Public itinerary browsing does not require authentication.
+
+Data and user accounts are currently stored in memory.
 """
 
+def create_initial_users() -> UserRepository:
+    """Initialize development accounts from environment variables."""
+
+    repository = UserRepository()
+
+    accounts = [
+        ("ed-1", "anna", "Anna", Role.EDITOR, "ANNA_PASSWORD"),
+        ("ed-2", "marco", "Marco", Role.EDITOR, "MARCO_PASSWORD"),
+        ("op-1", "operator", "Operator", Role.OPERATOR, "OPERATOR_PASSWORD"),
+        ("tu-1", "lisa", "Lisa", Role.TOURIST, "LISA_PASSWORD"),
+    ]
+
+    for user_id, username, name, role, variable in accounts:
+        password = os.environ.get(variable)
+
+        if password:
+            repository.create_user(
+                user_id, username, name, password, role
+            )
+
+    return repository
 
 def _add_error_handlers(app: FastAPI) -> None:
     """Turn the errors of the user-story modules into HTTP answers."""
@@ -55,7 +87,11 @@ def _add_error_handlers(app: FastAPI) -> None:
         return JSONResponse(status_code=409, content={"detail": str(exc)})
 
 
-def create_app(repo: ItineraryRepository | None = None) -> FastAPI:
+def create_app(
+    repo: ItineraryRepository | None = None,
+    user_repo: UserRepository | None = None,
+    secret_key: str | None = None,
+) -> FastAPI:
     """Build the application. Tests call this to get a fresh, empty system."""
     app = FastAPI(
         title="Tourist Itinerary Management API",
@@ -63,6 +99,15 @@ def create_app(repo: ItineraryRepository | None = None) -> FastAPI:
         description=DESCRIPTION,
     )
     app.state.repo = repo if repo is not None else ItineraryRepository()
+    app.state.user_repo = (
+        user_repo if user_repo is not None else create_initial_users()
+    )
+
+    app.state.secret_key = (
+        secret_key
+        or os.environ.get("JWT_SECRET_KEY")
+        or secrets.token_hex(32)
+    )
     _add_error_handlers(app)
 
     # Add the endpoints of every user story found in the routes/ folder.

@@ -12,6 +12,7 @@ from itinerary_system.api.app import create_app
 from itinerary_system.models import Role, User
 from itinerary_system.repository import ItineraryRepository
 from itinerary_system.us01_create_itinerary import create_draft_itinerary
+from itinerary_system.user_repository import UserRepository
 
 VALID_ITINERARY = {
     "title": "Abbeys and Medieval Villages",
@@ -63,38 +64,87 @@ def draft(repo, editor, itinerary_data):
     return create_draft_itinerary(editor, repo, **itinerary_data)
 
 
-# --- Fixtures for the REST API tests (tests/test_usXX_api.py) ---------------
-# The API uses a temporary login: the "X-User-Id" header names the user.
+# --- Fixtures for the REST API tests ----------------------
 
-AS_EDITOR = {"X-User-Id": "ed-1"}  # Anna, editor
-AS_OTHER_EDITOR = {"X-User-Id": "ed-2"}  # Marco, editor
-AS_TOURIST = {"X-User-Id": "tu-1"}  # Lisa, tourist
+TEST_PASSWORD = "ExampleTest123"
 
 
 @pytest.fixture
-def client():
-    """A test browser talking to a fresh, empty API."""
-    return TestClient(create_app())
+def user_repo():
+    """A fresh repository containing test accounts."""
+    repository = UserRepository()
+
+    repository.create_user(
+        "ed-1", "anna", "Anna", TEST_PASSWORD, Role.EDITOR
+    )
+
+    repository.create_user(
+        "ed-2", "marco", "Marco", TEST_PASSWORD, Role.EDITOR
+    )
+
+    repository.create_user(
+        "tu-1", "lisa", "Lisa", TEST_PASSWORD, Role.TOURIST
+    )
+
+    repository.create_user(
+        "op-1", "operator", "Operator", TEST_PASSWORD, Role.OPERATOR
+    )
+
+    return repository
 
 
 @pytest.fixture
-def as_editor():
-    return dict(AS_EDITOR)
+def client(user_repo):
+    """A test client connected to a fresh application."""
+    with TestClient(create_app(user_repo=user_repo)) as test_client:
+        yield test_client
+
+
+def login_headers(client, username):
+    """Authenticate a test user and return Bearer headers."""
+    response = client.post(
+        "/auth/login",
+        json={
+            "username": username,
+            "password": TEST_PASSWORD,
+        },
+    )
+
+    assert response.status_code == 200
+
+    token = response.json()["access_token"]
+
+    return {"Authorization": f"Bearer {token}"}
 
 
 @pytest.fixture
-def as_other_editor():
-    return dict(AS_OTHER_EDITOR)
+def as_editor(client):
+    return login_headers(client, "anna")
 
 
 @pytest.fixture
-def as_tourist():
-    return dict(AS_TOURIST)
+def as_other_editor(client):
+    return login_headers(client, "marco")
+
+
+@pytest.fixture
+def as_tourist(client):
+    return login_headers(client, "lisa")
+
+
+@pytest.fixture
+def as_operator(client):
+    return login_headers(client, "operator")
 
 
 @pytest.fixture
 def api_draft(client, as_editor, itinerary_data):
-    """A draft itinerary created through the API by Anna (the JSON answer)."""
-    response = client.post("/editor/itineraries", json=itinerary_data, headers=as_editor)
+    """A draft itinerary created through the API by Anna."""
+    response = client.post(
+        "/editor/itineraries",
+        json=itinerary_data,
+        headers=as_editor,
+    )
+
     assert response.status_code == 201
     return response.json()

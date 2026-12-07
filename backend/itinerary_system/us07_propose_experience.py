@@ -1,4 +1,6 @@
-"""US07 - Propose optional experiences."""
+"""US07 - Propose optional experiences.
+US08 - Free and paid experience pricing.
+"""
 
 from decimal import Decimal, InvalidOperation
 import math
@@ -27,7 +29,7 @@ def propose_experience(
     latitude: float,
     longitude: float,
     price_type: PriceType,
-    price: Decimal,
+    price: Decimal | None = None,
 ) -> ExperienceProposal:
     """Validate and save an operator's experience proposal."""
 
@@ -79,26 +81,44 @@ def propose_experience(
     ):
         problems.append("Longitude must be between -180 and 180.")
 
-    # Validate price indication.
-    if not isinstance(price_type, PriceType):
-        problems.append("Price type must be Free or Paid.")
+    # US08 - Validate experience pricing.
+    # All prices are expressed in euros per person.
 
     amount = None
 
-    try:
-        amount = Decimal(str(price))
+    if not isinstance(price_type, PriceType):
+        problems.append("Price type must be Free or Paid.")
 
-        if not amount.is_finite():
-            problems.append("Price must be a finite number.")
-        elif price_type is PriceType.FREE and amount != 0:
-            problems.append("Free experiences must have zero price.")
-        elif price_type is PriceType.PAID and amount <= 0:
-            problems.append(
-                "Paid experiences must have a price greater than zero."
-            )
+    elif price_type is PriceType.FREE and price is None:
+        amount = Decimal("0.00")
 
-    except (InvalidOperation, ValueError, TypeError):
-        problems.append("A valid numeric price is required.")
+    elif price is None:
+        problems.append(
+            "A price in euros per person is required for paid experiences."
+        )
+
+    else:
+        try:
+            amount = Decimal(str(price))
+
+            if not amount.is_finite():
+                problems.append("Price must be a finite number.")
+
+            elif price_type is PriceType.FREE:
+                if amount != 0:
+                    problems.append(
+                        "Free experiences must have zero price."
+                    )
+                else:
+                    amount = Decimal("0.00")
+
+            elif price_type is PriceType.PAID and amount <= 0:
+                problems.append(
+                    "Paid experiences must have a price greater than zero."
+                )
+
+        except (InvalidOperation, ValueError, TypeError):
+            problems.append("A valid numeric price is required.")
 
     # Do not save invalid proposals.
     if problems:

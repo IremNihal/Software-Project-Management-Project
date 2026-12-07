@@ -4,8 +4,7 @@ from datetime import datetime
 from decimal import Decimal
 
 from fastapi import APIRouter
-from pydantic import BaseModel
-
+from pydantic import BaseModel, Field
 from ...errors import InvalidStatusError
 from ...models import (
     ExperienceProposal,
@@ -35,7 +34,14 @@ class ProposalIn(BaseModel):
     latitude: float
     longitude: float
     price_type: PriceType
-    price: Decimal
+    price: Decimal | None = Field(
+        default=None,
+        description=(
+            "Price in euros per person. "
+            "Required for Paid experiences. "
+            "Optional for Free experiences."
+        ),
+    )
 
 
 class ProposalOut(BaseModel):
@@ -49,9 +55,19 @@ class ProposalOut(BaseModel):
     longitude: float
     price_type: PriceType
     price: Decimal
+    currency: str = "EUR"
+    price_unit: str = "per person"
     status: ProposalStatus
     created_at: datetime
     updated_at: datetime
+
+    @classmethod
+    def from_proposal(
+        cls, proposal: ExperienceProposal
+    ) -> "ProposalOut":
+        return cls.model_validate(
+            proposal, from_attributes=True
+        )
 
     @classmethod
     def from_proposal(

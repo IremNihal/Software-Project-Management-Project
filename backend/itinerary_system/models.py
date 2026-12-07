@@ -9,7 +9,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from enum import Enum
-
+from decimal import Decimal
 
 def now_utc() -> datetime:
     """Return the current date and time (UTC)."""
@@ -40,6 +40,19 @@ class ParticipationStatus(Enum):
     CLOSED = "Closed"
     OPEN = "Open"
 
+class ProposalStatus(Enum):
+    """Approval lifecycle of an experience proposal."""
+
+    PENDING = "Pending approval"
+    APPROVED = "Approved"
+    REJECTED = "Rejected"
+    WITHDRAWN = "Withdrawn"
+
+class PriceType(Enum):
+    """Whether an experience is free or paid."""
+
+    FREE = "Free"
+    PAID = "Paid"
 
 @dataclass(frozen=True)
 class User:
@@ -83,3 +96,21 @@ class Itinerary:
     created_at: datetime = field(default_factory=now_utc)
     updated_at: datetime = field(default_factory=now_utc)
     published_at: datetime | None = None
+
+@dataclass
+class ExperienceProposal:
+    """An optional experience proposed by an economic operator."""
+
+    id: str
+    itinerary_id: str
+    segment_id: str
+    operator_id: str
+    title: str
+    description: str
+    latitude: float
+    longitude: float
+    price_type: PriceType
+    price: Decimal
+    status: ProposalStatus = ProposalStatus.PENDING
+    created_at: datetime = field(default_factory=now_utc)
+    updated_at: datetime = field(default_factory=now_utc)

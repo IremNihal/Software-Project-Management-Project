@@ -1,37 +1,53 @@
-"""Things every endpoint needs: the repository and the logged-in user."""
+"""Shared API dependencies and JWT authentication."""
 
 from __future__ import annotations
 
 from typing import Annotated
 
-from fastapi import Depends, Header, Request
+from fastapi import Depends, HTTPException, Request
+from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 
-from ..models import Role, User
+from ..models import User
 from ..repository import ItineraryRepository
+from ..token_service import decode_access_token
 
-# Temporary users until real login exists (TECH-03 / missing story M3).
-DEMO_USERS = {
-    "ed-1": User(id="ed-1", name="Anna", role=Role.EDITOR),
-    "ed-2": User(id="ed-2", name="Marco", role=Role.EDITOR),
-    "tu-1": User(id="tu-1", name="Lisa", role=Role.TOURIST),
-}
+
+bearer_scheme = HTTPBearer(auto_error=False)
 
 
 def get_repo(request: Request) -> ItineraryRepository:
-    """The repository of the running application."""
+    """Return the application itinerary repository."""
     return request.app.state.repo
 
 
 def get_current_user(
-    x_user_id: Annotated[
-        str | None,
-        Header(description="Temporary login: ed-1 or ed-2 (editors), tu-1 (tourist). Empty = not logged in."),
-    ] = None,
+    request: Request,
+    credentials: Annotated[
+        HTTPAuthorizationCredentials | None,
+        Depends(bearer_scheme),
+    ],
 ) -> User | None:
-    """Return the logged-in user, or None for a visitor who is not logged in."""
-    if not x_user_id:
+    """Identify the current user through a validated JWT."""
+
+    if credentials is None:
         return None
-    return DEMO_USERS.get(x_user_id.strip())
+
+    user_id = decode_access_token(
+        credentials.credentials,
+        request.app.state.secret_key,
+    )
+
+    if user_id is not None:
+        user = request.app.state.user_repo.get_by_id(user_id)
+
+        if user is not None:
+            return user
+
+    raise HTTPException(
+        status_code=401,
+        detail="Invalid or expired access token.",
+        headers={"WWW-Authenticate": "Bearer"},
+    )
 
 
 Repo = Annotated[ItineraryRepository, Depends(get_repo)]

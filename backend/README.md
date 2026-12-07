@@ -61,10 +61,67 @@ Open http://127.0.0.1:8000/docs to try every endpoint. Stop the server with `Ctr
 | POST | `/editor/itineraries/{id}/publish` | US04 |
 | GET | `/catalog`, `/catalog/{id}`, `/catalog/{id}/map` | US05 |
 
-Temporary login until TECH-03 (#4): send the header `X-User-Id` with `ed-1` (Editor A),
-`ed-2` (Editor B) or `tu-1` (tourist). No header = visitor who is not logged in.
-Errors: 403 not allowed, 404 not found, 409 wrong status (e.g. already published),
-422 invalid data (`problems` lists them all).
+### Authentication and Authorization (TECH-03 #4)
+
+Authentication uses JWT access tokens and Argon2 password hashing.
+
+#### Development account configuration
+
+Before starting the backend, configure the following environment
+variables in PowerShell using your own local development passwords:
+
+```powershell
+$env:ANNA_PASSWORD = "<local-password>"
+$env:MARCO_PASSWORD = "<local-password>"
+$env:OPERATOR_PASSWORD = "<local-password>"
+$env:LISA_PASSWORD = "<local-password>"
+```
+
+Available development accounts:
+
+| Username | User ID | Role |
+|---|---|---|
+| anna | ed-1 | Editor |
+| marco | ed-2 | Editor |
+| operator | op-1 | Operator |
+| lisa | tu-1 | Tourist |
+
+Accounts are created at startup when their corresponding password
+environment variables are configured.
+
+#### Login through Swagger
+
+1. Start the backend and open http://127.0.0.1:8000/docs.
+2. Execute `POST /auth/login` with your username and password.
+3. Copy the returned access token.
+4. Click Authorize and enter the token.
+5. Access endpoints according to your assigned role.
+
+For direct API requests, send the header:
+
+`Authorization: Bearer <access_token>`
+
+Access tokens expire after 30 minutes.
+The previous `X-User-Id` authentication mechanism is no longer supported.
+
+Public itinerary browsing does not require authentication.
+
+#### HTTP error responses
+
+- 401: Invalid login credentials or invalid/expired access token.
+- 403: Missing authentication or insufficient permissions.
+- 404: Resource not found.
+- 409: Invalid resource status (e.g. already published).
+- 422: Invalid data (`problems` lists validation issues for domain errors).
+
+#### Security and current limitations
+
+- Passwords are stored as Argon2 hashes.
+- Credentials and signing keys must not be committed to GitHub.
+- The JWT signing key can be configured through `JWT_SECRET_KEY`.
+- If no signing key is configured, a random development key is generated.
+- User accounts and itinerary data are currently stored in memory.
+- Public registration and persistent account storage are not yet implemented.
 
 ## Run the demo (no server needed)
 
@@ -76,7 +133,9 @@ Shows the Sprint 1 flow in the terminal and creates `itinerary_map.html` with th
 
 ## Known limitations (Sprint 1)
 
-- Login and roles (missing story M3, TECH-03) are not implemented yet: see the temporary login above.
+- Authentication and role-based authorization are implemented through TECH-03 using JWT access tokens and Argon2 password hashing.
+- Development accounts are initialized using environment variables.
+- User accounts are stored in memory. Persistent account storage and public registration are not implemented yet.
 - Data is kept in memory (`ItineraryRepository`); PostgreSQL/PostGIS can replace it later
   without changing the user-story rules.
 - Only the responsible editor (the creator) can change an itinerary, and only while it is a Draft.

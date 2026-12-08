@@ -10,8 +10,11 @@ from __future__ import annotations
 import copy
 
 from .errors import NotFoundError
-from .models import Itinerary, ItineraryStatus
-
+from .models import (
+    Itinerary,
+    ItineraryStatus,
+    ExperienceProposal,
+)
 
 class ItineraryRepository:
     """Keeps itineraries in memory.
@@ -23,6 +26,7 @@ class ItineraryRepository:
     def __init__(self) -> None:
         self._itineraries: dict[str, Itinerary] = {}
         self._counters: dict[str, int] = {}
+        self._proposals: dict[str, ExperienceProposal] = {}
 
     def next_id(self, prefix: str) -> str:
         """Return a new unique identifier, e.g. 'ITN-0001' or 'STP-0001'."""
@@ -51,3 +55,39 @@ class ItineraryRepository:
     def count(self) -> int:
         """Return how many itineraries are saved."""
         return len(self._itineraries)
+
+    def save_proposal(self, proposal: ExperienceProposal) -> None:
+        """Save or update an experience proposal."""
+        self._proposals[proposal.id] = copy.deepcopy(proposal)
+
+    def get_proposal(self, proposal_id: str) -> ExperienceProposal:
+        """Retrieve a saved experience proposal."""
+        if proposal_id not in self._proposals:
+            raise NotFoundError(
+                f"Proposal '{proposal_id}' does not exist."
+            )
+        return copy.deepcopy(self._proposals[proposal_id])
+
+    def find_proposals_by_itinerary(
+        self, itinerary_id: str
+    ) -> list[ExperienceProposal]:
+        """Return proposals associated with an itinerary."""
+        return [
+            copy.deepcopy(proposal)
+            for proposal in self._proposals.values()
+            if proposal.itinerary_id == itinerary_id
+        ]
+
+    def find_proposals_by_operator(
+        self, operator_id: str
+    ) -> list[ExperienceProposal]:
+        """Return proposals belonging to an operator."""
+        return [
+            copy.deepcopy(proposal)
+            for proposal in self._proposals.values()
+            if proposal.operator_id == operator_id
+        ]
+
+    def count_proposals(self) -> int:
+        """Return the number of saved proposals."""
+        return len(self._proposals)

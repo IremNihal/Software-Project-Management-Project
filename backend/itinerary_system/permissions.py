@@ -47,3 +47,16 @@ def get_editable_draft(
             "only Draft itineraries can be changed."
         )
     return itinerary
+
+def require_authenticated_operator(user: User | None) -> None:
+    """Ensure that the user is an authenticated economic operator."""
+
+    if user is None or not user.is_authenticated:
+        raise PermissionDeniedError(
+            "Authentication is required."
+        )
+
+    if user.role is not Role.OPERATOR:
+        raise PermissionDeniedError(
+            "Only economic operators can propose experiences."
+        )

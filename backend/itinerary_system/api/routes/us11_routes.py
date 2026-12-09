@@ -14,7 +14,12 @@ from ...us11_select_experiences import (
     get_personalization,
     select_experience,
 )
+from ...us12_calculate_cost import (
+    SelectedExperiencesCost,
+    calculate_selected_experiences_cost,
+)
 from ..dependencies import CurrentUser, Repo
+from .us12_routes import SelectedExperiencesCostOut
 from .us17_routes import FixedStopOut
 
 router = APIRouter(
@@ -67,11 +72,14 @@ class PersonalizationOut(BaseModel):
     selected_experience_ids: list[str]
     selected_experiences: list[SelectableExperienceOut]
     selected_count: int
+    cost_summary: SelectedExperiencesCostOut
     booking_initiated: bool
     payment_initiated: bool
 
     @classmethod
-    def from_view(cls, view: PersonalizationView) -> PersonalizationOut:
+    def from_view(
+        cls, view: PersonalizationView, cost: SelectedExperiencesCost
+    ) -> PersonalizationOut:
         return cls(
             tourist_id=view.tourist_id,
             itinerary_id=view.itinerary_id,
@@ -103,6 +111,7 @@ class PersonalizationOut(BaseModel):
                 for exp in view.selected_experiences
             ],
             selected_count=view.selected_count,
+            cost_summary=SelectedExperiencesCostOut.from_cost(cost),
             booking_initiated=view.booking_initiated,
             payment_initiated=view.payment_initiated,
         )
@@ -115,7 +124,8 @@ class PersonalizationOut(BaseModel):
 )
 def view_personalization(itinerary_id: str, user: CurrentUser, repo: Repo):
     view = get_personalization(user, repo, itinerary_id)
-    return PersonalizationOut.from_view(view)
+    cost = calculate_selected_experiences_cost(user, repo, itinerary_id)
+    return PersonalizationOut.from_view(view, cost)
 
 
 @router.post(
@@ -130,7 +140,8 @@ def add_experience_to_personalization(
     repo: Repo,
 ):
     view = select_experience(user, repo, itinerary_id, experience_id)
-    return PersonalizationOut.from_view(view)
+    cost = calculate_selected_experiences_cost(user, repo, itinerary_id)
+    return PersonalizationOut.from_view(view, cost)
 
 
 @router.delete(
@@ -145,4 +156,5 @@ def remove_experience_from_personalization(
     repo: Repo,
 ):
     view = deselect_experience(user, repo, itinerary_id, experience_id)
-    return PersonalizationOut.from_view(view)
+    cost = calculate_selected_experiences_cost(user, repo, itinerary_id)
+    return PersonalizationOut.from_view(view, cost)

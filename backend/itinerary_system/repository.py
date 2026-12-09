@@ -12,6 +12,7 @@ import copy
 from .errors import NotFoundError
 from .models import (
     Itinerary,
+    ItineraryPersonalization,
     ItineraryStatus,
     ExperienceProposal,
 )
@@ -27,6 +28,7 @@ class ItineraryRepository:
         self._itineraries: dict[str, Itinerary] = {}
         self._counters: dict[str, int] = {}
         self._proposals: dict[str, ExperienceProposal] = {}
+        self._personalizations: dict[tuple[str, str], ItineraryPersonalization] = {}
 
     def next_id(self, prefix: str) -> str:
         """Return a new unique identifier, e.g. 'ITN-0001' or 'STP-0001'."""
@@ -91,3 +93,23 @@ class ItineraryRepository:
     def count_proposals(self) -> int:
         """Return the number of saved proposals."""
         return len(self._proposals)
+
+    def save_personalization(
+        self, personalization: ItineraryPersonalization
+    ) -> None:
+        """Save or update a tourist's personalization for an itinerary."""
+        key = (personalization.tourist_id, personalization.itinerary_id)
+        self._personalizations[key] = copy.deepcopy(personalization)
+
+    def get_personalization(
+        self, tourist_id: str, itinerary_id: str
+    ) -> ItineraryPersonalization | None:
+        """Return a copy of the saved personalization, or None if not created yet."""
+        key = (tourist_id, itinerary_id)
+        if key not in self._personalizations:
+            return None
+        return copy.deepcopy(self._personalizations[key])
+
+    def count_personalizations(self) -> int:
+        """Return the number of saved personalizations."""
+        return len(self._personalizations)

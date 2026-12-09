@@ -117,3 +117,13 @@ class ExperienceProposal:
     decided_at: datetime | None = None
     created_at: datetime = field(default_factory=now_utc)
     updated_at: datetime = field(default_factory=now_utc)
+
+@dataclass
+class ItineraryPersonalization:
+    """A tourist's current selection of optional experiences for a published itinerary."""
+
+    tourist_id: str
+    itinerary_id: str
+    selected_experience_ids: list[str] = field(default_factory=list)
+    created_at: datetime = field(default_factory=now_utc)
+    updated_at: datetime = field(default_factory=now_utc)

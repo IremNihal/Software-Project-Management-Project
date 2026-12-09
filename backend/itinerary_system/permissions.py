@@ -60,3 +60,11 @@ def require_authenticated_operator(user: User | None) -> None:
         raise PermissionDeniedError(
             "Only economic operators can propose experiences."
         )
+def require_authenticated_tourist(user: User | None) -> None:
+    """Ensure that the user is an authenticated tourist."""
+    if user is None or not user.is_authenticated:
+        raise PermissionDeniedError("Authentication is required.")
+    if user.role is not Role.TOURIST:
+        raise PermissionDeniedError(
+            "Only tourists can personalize itineraries."
+        )

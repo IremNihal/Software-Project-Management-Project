@@ -18,6 +18,8 @@ from ...us05_browse_itineraries import browse_published_itineraries, view_publis
 from ..dependencies import Repo
 from .us02_routes import MapMarkerOut
 from .us03_routes import SegmentOut
+from ...us17_view_experiences import get_available_experiences
+from .us17_routes import SegmentExperiencesOut
 
 router = APIRouter(prefix="/catalog", tags=["US05 - Browse published itineraries (public)"])
 
@@ -51,6 +53,7 @@ class ItineraryDetailOut(BaseModel):
     stops: list[PublicStopOut]
     segments: list[SegmentOut]
     map_markers: list[MapMarkerOut]
+    experiences_by_segment: list[SegmentExperiencesOut]
 
 
 @router.get("", response_model=CatalogOut, summary="List the published itineraries")
@@ -65,6 +68,7 @@ def get_catalog(repo: Repo):
 @router.get("/{itinerary_id}", response_model=ItineraryDetailOut, summary="Open a published itinerary")
 def get_itinerary(itinerary_id: str, repo: Repo):
     detail = view_published_itinerary(repo, itinerary_id)
+    experiences_view = get_available_experiences(repo, itinerary_id)
     return ItineraryDetailOut(
         id=detail.id,
         title=detail.title,
@@ -74,6 +78,10 @@ def get_itinerary(itinerary_id: str, repo: Repo):
         stops=[PublicStopOut(**vars(stop)) for stop in detail.stops],
         segments=[SegmentOut.from_segment(segment) for segment in detail.segments],
         map_markers=[MapMarkerOut(**marker) for marker in detail.map_markers],
+        experiences_by_segment=[
+            SegmentExperiencesOut.from_view(seg)
+            for seg in experiences_view.segments
+        ],
     )
 
 

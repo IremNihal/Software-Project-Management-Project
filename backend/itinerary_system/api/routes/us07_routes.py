@@ -58,6 +58,9 @@ class ProposalOut(BaseModel):
     currency: str = "EUR"
     price_unit: str = "per person"
     status: ProposalStatus
+    rejection_reason: str | None = None
+    decided_by: str | None = None
+    decided_at: datetime | None = None
     created_at: datetime
     updated_at: datetime
 

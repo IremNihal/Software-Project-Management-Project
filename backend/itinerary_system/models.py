@@ -112,5 +112,8 @@ class ExperienceProposal:
     price_type: PriceType
     price: Decimal
     status: ProposalStatus = ProposalStatus.PENDING
+    rejection_reason: str | None = None
+    decided_by: str | None = None
+    decided_at: datetime | None = None
     created_at: datetime = field(default_factory=now_utc)
     updated_at: datetime = field(default_factory=now_utc)

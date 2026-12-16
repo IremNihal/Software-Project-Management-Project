@@ -11,10 +11,33 @@ import html
 import json
 
 
+def _script_json(value: object) -> str:
+    """Write data as JSON that is safe inside a <script> block.
+
+    ``<``, ``>`` and ``&`` become ``\\u003c``, ``\\u003e`` and ``\\u0026``, so text
+    such as ``</script>`` cannot end the script early.
+    """
+    return (
+        json.dumps(value)
+        .replace("<", "\\u003c")
+        .replace(">", "\\u003e")
+        .replace("&", "\\u0026")
+    )
+
+
 def render_map_html(title: str, theme: str, markers: list[dict]) -> str:
-    """Return a complete HTML page with one numbered marker per stop, joined in order."""
+    """Return a complete HTML page with one numbered marker per stop, joined in order.
+
+    Leaflet shows tooltip text as HTML, so each stop name is HTML-escaped first:
+    a name like ``<img src=x onerror=...>`` is displayed as text, never run.
+    """
     points = [
-        {"number": m["number"], "label": m["label"], "lat": m["latitude"], "lon": m["longitude"]}
+        {
+            "number": m["number"],
+            "label": html.escape(m["label"]),
+            "lat": m["latitude"],
+            "lon": m["longitude"],
+        }
         for m in markers
     ]
     heading = html.escape(f"{title} - {theme}")
@@ -35,7 +58,7 @@ def render_map_html(title: str, theme: str, markers: list[dict]) -> str:
   <h1>{heading}</h1>
   <div id="map"></div>
   <script>
-    const stops = {json.dumps(points)};
+    const stops = {_script_json(points)};
     const map = L.map('map');
     L.tileLayer('https://{{s}}.tile.openstreetmap.org/{{z}}/{{x}}/{{y}}.png',
                 {{ attribution: '&copy; OpenStreetMap contributors' }}).addTo(map);
